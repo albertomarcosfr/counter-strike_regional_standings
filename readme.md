@@ -37,3 +37,64 @@ Further functions to follow.
 
 
 Contact: mischief@nuselo.uk / mischiefcs on discord
+
+## Simulación de clasificación al Major (what-if)
+
+Si quieres estimar cuántas victorias adicionales necesitaría un equipo antes de una fecha de corte, puedes usar:
+
+- `liquipedia/simQualification.js`
+
+Ejemplo (Gentle Mates, 2 victorias en un evento concreto, corte 6 de abril de 2026):
+
+```bash
+node liquipedia/simQualification.js \
+  --file ../data/matchdata.json \
+  --team "Gentle Mates" \
+  --event 365385_On \
+  --wins 2 \
+  --cutoff "2026-04-06T23:59:59Z" \
+  --target-rank 24
+```
+
+Notas:
+
+- El script añade únicamente victorias sintéticas del equipo objetivo dentro del evento indicado.
+- No modifica resultados futuros de competidores (escenario “independiente de competidores”).
+- Guarda un dataset temporal en `data/sim_qualification.json` y devuelve un resumen en JSON con rank/puntos base vs simulados.
+- El evento pasado por `--event` debe existir en el `matchdata` de entrada y debe tener rivales con roster activo conocido en el snapshot.
+
+Para listar los eventos del equipo antes del corte:
+
+```bash
+node liquipedia/simQualification.js \
+  --file ../data/matchdata.json \
+  --team "Gentle Mates" \
+  --cutoff "2026-04-06T23:59:59Z" \
+  --list-events
+```
+
+### Probabilidad de clasificación (incluyendo competidores)
+
+También puedes estimar la probabilidad de clasificar simulando todos los partidos pendientes de los competidores (exhaustivo si hay pocos, o Monte Carlo si hay muchos).
+
+Ejemplo: Gentle Mates gana 2 partidos en su evento primario, pierde el resto de sus pendientes, y se simulan los resultados del resto:
+
+```bash
+node liquipedia/simQualification.js \
+  --file ../data/matchdata.json \
+  --team "Gentle Mates" \
+  --cutoff "2026-04-06T23:59:59Z" \
+  --probability \
+  --primary-event 365385_On \
+  --primary-wins 2 \
+  --target-rank 24 \
+  --max-exact 18 \
+  --samples 5000
+```
+
+Notas del modo probabilidad:
+
+- Solo usa partidos pendientes que ya existen en el dataset (no inventa nuevos cruces).
+- Si el número de partidos variables es `<= max-exact`, evalúa **todos** los escenarios posibles.
+- Si es mayor, usa simulación Monte Carlo uniforme 50/50 por partido.
+- Puedes limitar la simulación a eventos concretos con `--include-events id1,id2,id3`.
